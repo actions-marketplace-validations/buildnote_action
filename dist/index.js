@@ -39418,6 +39418,7 @@ function installCli(requiredVersion) {
             }
         }
         const destination = external_path_.join(external_os_.homedir(), '.buildnote');
+        const executable = external_path_.join(destination, 'bin', platform === 'windows-x64' ? 'buildnote.exe' : 'buildnote');
         if (currentVersion != resolvedVersion) {
             core.info(`Install destination is ${destination}`);
             yield io.rmRF(external_path_.join(destination, 'bin'))
@@ -39429,8 +39430,8 @@ function installCli(requiredVersion) {
             core.debug(`Successfully created ${external_path_.join(destination, 'bin')}`);
             const downloaded = yield tool_cache.downloadTool(downloads[platform]);
             core.debug(`Successfully downloaded ${downloads[platform]} to ${downloaded}`);
-            yield io.cp(downloaded, external_path_.join(destination, 'bin', "buildnote"));
-            external_fs_.chmodSync(external_path_.join(destination, 'bin', "buildnote"), 0o744);
+            yield io.cp(downloaded, executable);
+            external_fs_.chmodSync(executable, 0o744);
             core.debug('Permissions updated successfully');
         }
         const cachedPath = yield tool_cache.cacheDir(external_path_.join(destination, 'bin'), 'buildnote', resolvedVersion);
