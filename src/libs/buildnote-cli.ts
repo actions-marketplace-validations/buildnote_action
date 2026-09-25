@@ -95,6 +95,7 @@ export async function installCli(requiredVersion: string): Promise<void> {
   }
 
   const destination = path.join(os.homedir(), '.buildnote');
+  const executable = path.join(destination, 'bin', platform === 'windows-x64' ? 'buildnote.exe' : 'buildnote');
 
   if (currentVersion != resolvedVersion) {
     core.info(`Install destination is ${destination}`);
@@ -112,9 +113,9 @@ export async function installCli(requiredVersion: string): Promise<void> {
     const downloaded = await tc.downloadTool(downloads[platform]);
     core.debug(`Successfully downloaded ${downloads[platform]} to ${downloaded}`)
 
-    await io.cp(downloaded, path.join(destination, 'bin', "buildnote"))
+    await io.cp(downloaded, executable)
 
-    fs.chmodSync(path.join(destination, 'bin', "buildnote"), 0o744);
+    fs.chmodSync(executable, 0o744);
     core.debug('Permissions updated successfully');
   }
 

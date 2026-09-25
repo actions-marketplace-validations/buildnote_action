@@ -1,4 +1,5 @@
 import * as os from 'os';
+import * as path from 'path';
 import * as io from '@actions/io';
 import * as tc from '@actions/tool-cache';
 import { installCli } from '../buildnote-cli';
@@ -49,6 +50,29 @@ describe('installCli', () => {
     expect(mockedTc.downloadTool).toHaveBeenCalledWith(
       'https://github.com/buildnote/releases/releases/download/buildnote-cli-dev/buildnote-dev-linux-x64',
     );
+  });
+
+  it('should install the Windows binary with the exe extension it needs to run', async () => {
+    mockedOs.platform.mockReturnValue('win32');
+    reports('dev');
+
+    await installCli('dev');
+
+    expect(mockedTc.downloadTool).toHaveBeenCalledWith(
+      'https://github.com/buildnote/releases/releases/download/buildnote-cli-dev/buildnote-dev-windows-x64.exe',
+    );
+    expect(mockedIo.cp).toHaveBeenCalledWith(
+      '/tmp/downloaded',
+      path.join('/home/runner', '.buildnote', 'bin', 'buildnote.exe'),
+    );
+  });
+
+  it('should install the binary without an extension outside Windows', async () => {
+    reports('dev');
+
+    await installCli('dev');
+
+    expect(mockedIo.cp).toHaveBeenCalledWith('/tmp/downloaded', path.join('/home/runner', '.buildnote', 'bin', 'buildnote'));
   });
 
   it('should skip the download when the pinned version is already installed', async () => {
