@@ -1,13 +1,17 @@
+import * as fs from "fs";
 import * as os from 'os';
 import * as path from 'path';
 import * as core from '@actions/core';
 import * as io from '@actions/io';
-import * as exec from './exec';
 import * as tc from "@actions/tool-cache";
-import * as fs from "fs";
+import * as exec from './exec';
 
 export async function run(...args: string[]): Promise<exec.ExecResult> {
   return exec.exec(`buildnote`, args, true);
+}
+
+export async function runStreaming(...args: string[]): Promise<exec.ExecResult> {
+  return exec.exec(`buildnote`, args, false);
 }
 
 export async function getVersion(): Promise<string | undefined> {
@@ -49,6 +53,8 @@ export async function getLatestVersion(): Promise<string> {
   }
 }
 
+const DEV_VERSION = 'dev';
+
 export async function installCli(requiredVersion: string): Promise<void> {
   // Resolve "latest" to actual version number
   let resolvedVersion = requiredVersion;
@@ -73,10 +79,13 @@ export async function installCli(requiredVersion: string): Promise<void> {
     );
   }
 
+  const isDev = resolvedVersion === DEV_VERSION;
   const isInstalled = await io.which('buildnote');
   let currentVersion = undefined;
 
-  if (isInstalled) {
+  if (isDev) {
+    core.info(`Buildnote ${DEV_VERSION} is a moving version. Downloading it`);
+  } else if (isInstalled) {
     currentVersion = await getVersion()
     if (currentVersion == resolvedVersion) {
       core.info(`Buildnote version ${currentVersion} is already installed on this machine. Skipping download`);
@@ -86,6 +95,7 @@ export async function installCli(requiredVersion: string): Promise<void> {
   }
 
   const destination = path.join(os.homedir(), '.buildnote');
+  const executable = path.join(destination, 'bin', platform === 'windows-x64' ? 'buildnote.exe' : 'buildnote');
 
   if (currentVersion != resolvedVersion) {
     core.info(`Install destination is ${destination}`);
@@ -103,15 +113,10 @@ export async function installCli(requiredVersion: string): Promise<void> {
     const downloaded = await tc.downloadTool(downloads[platform]);
     core.debug(`Successfully downloaded ${downloads[platform]} to ${downloaded}`)
 
-    await io.cp(downloaded, path.join(destination, 'bin', "buildnote"))
+    await io.cp(downloaded, executable)
 
-    fs.chmod(path.join(destination, 'bin', "buildnote"), 0o744, (error) => {
-      if (error) {
-        throw error
-      } else {
-        core.debug('Permissions updated successfully');
-      }
-    })
+    fs.chmodSync(executable, 0o744);
+    core.debug('Permissions updated successfully');
   }
 
   const cachedPath = await tc.cacheDir(path.join(destination, 'bin'), 'buildnote', resolvedVersion)
